@@ -1,0 +1,103 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+model Role {
+  id          String   @id @default(uuid()) // 角色的唯一标识符
+  name        String   @unique // 角色名称
+  description String? // 角色描述
+  users       User[] // 关联用户
+  createdAt   DateTime @default(now()) // 创建时间
+  updatedAt   DateTime @updatedAt // 更新时间
+  isDeleted   Boolean  @default(false) // 是否删除
+}
+
+model User {
+  id        String     @id @default(uuid()) // 用户的唯一标识符
+  username  String     @unique // 用户名
+  password  String // 密码
+  status    UserStatus @default(ACTIVE) // 用户状态
+  roleId    String // 角色的唯一标识符
+  role      Role       @relation(fields: [roleId], references: [id]) // 关联角色
+  profile   Profile? // 关联用户个人简介
+  posts     Post[] // 关联用户发布的文章  
+  createdAt DateTime   @default(now()) // 创建时间
+  updatedAt DateTime   @updatedAt // 更新时间
+  isDeleted Boolean    @default(false) // 是否删除
+}
+
+model Profile {
+  id       String  @id @default(uuid()) // 用户的唯一标识符
+  nickname String? // 昵称
+  avatar   String? // 头像
+  bio      String? // 个人简介
+  email    String? @unique // 邮箱
+  website  String? // 个人网站
+  github   String? // GitHub 个人仓库
+  userId   String  @unique // 用户的唯一标识符
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade) // 关联用户
+}
+
+model Category {
+  id          String   @id @default(uuid()) // 分类的唯一标识符
+  name        String   @unique // 分类名称
+  description String? // 分类描述
+  posts       Post[] // 关联文章分类
+  createdAt   DateTime @default(now()) // 创建时间
+}
+
+model Tag {
+  id    String    @id @default(uuid()) // 标签的唯一标识符
+  name  String    @unique // 标签名称
+  posts PostTag[] // 关联文章标签
+}
+
+model Post {
+  id           String     @id @default(uuid()) // 文章的唯一标识符
+  title        String // 文章标题
+  slug         String     @unique // 文章的唯一标识符
+  summary      String? // 文章摘要
+  content      String     @db.Text // 文章内容
+  cover        String? // 文章封面
+  status       PostStatus @default(DRAFT) // 文章状态
+  viewCount    Int        @default(0) // 文章查看次数
+  likeCount    Int        @default(0) // 文章点赞次数
+  commentCount Int        @default(0) // 文章评论次数
+  authorId     String // 文章作者的唯一标识符
+  categoryId   String? // 文章分类的唯一标识符
+  author       User       @relation(fields: [authorId], references: [id]) // 关联用户
+  category     Category?  @relation(fields: [categoryId], references: [id]) // 关联分类
+  tags         PostTag[] // 关联文章标签
+  createdAt    DateTime   @default(now()) // 创建时间
+  updatedAt    DateTime   @updatedAt // 更新时间
+}
+
+model PostTag {
+  postId String // 文章的唯一标识符
+  tagId  String // 标签的唯一标识符
+  post   Post   @relation(fields: [postId], references: [id], onDelete: Cascade) // 关联文章
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade) // 关联标签
+
+  @@id([postId, tagId]) // 文章标签的唯一标识符
+}
